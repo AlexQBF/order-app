@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Заказ Vektor Sigma</title>
+<meta name="claude:search" content="Прототип формы заказа для менеджера по продажам кальянного табака. Человек ищет позиции в каталоге, набирает корзину по фасовкам, пишет комментарии и получает оформленный заказ, который копируется текстом. Телефонный экран, графитовая шапка с красным акцентом. Каталог, цены и остатки в нём условные.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600&display=swap">
+<style>
+/* Один столбец под телефон: шапка, поиск, каталог по брендам, липкая корзина; заказ открывается отдельным экраном */
+:root{--bg:#eef0f2;--card:#fff;--ink:#16181c;--mute:#666d78;--line:#d8dce1;--acc:#cf1f2b;--head:#1b1e24;--warn:#a85500;
+--disp:"Unbounded","Golos Text",system-ui,sans-serif;--body:"Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101216;--card:#191c22;--ink:#eceef1;--mute:#969ca6;--line:#2b3039;--acc:#ff4c56;--head:#0a0b0e;--warn:#f0a040}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101216;--card:#191c22;--ink:#eceef1;--mute:#969ca6;--line:#2b3039;--acc:#ff4c56;--head:#0a0b0e;--warn:#f0a040}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.4 var(--body);-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--head);color:#fff;border-bottom:3px solid var(--acc)}
+.top .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;padding-bottom:12px}
+.brand{font:600 13px/1.2 var(--disp);letter-spacing:.06em}
+.brand small{display:block;font:400 12px/1.3 var(--body);letter-spacing:0;color:#aab0ba;margin-top:3px}
+.seg{display:flex;background:#2c3038;border-radius:8px;padding:2px}
+.seg button{border:0;background:none;color:#c3c8d0;padding:6px 12px;border-radius:6px;font-weight:600;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--acc);color:#fff}
+.demo{background:var(--card);border:1px dashed var(--warn);color:var(--warn);border-radius:8px;padding:8px 10px;font-size:13px;margin:12px 0 0}
+</style>
+<header class="top"><div class="wrap">
+  <div class="brand">VEKTOR SIGMA<small>Оформление заказа</small></div>
+  <div class="seg" role="group" aria-label="Тип цены">
+    <button type="button" id="p-r" data-price="r" aria-pressed="true">РРЦ</button>
+    <button type="button" id="p-o" data-price="o" aria-pressed="false">Опт</button>
+  </div>
+</div></header>
+
+<main class="wrap">
+<p class="demo">Прототип. Каталог короткий, цены и остатки условные: живые данные подключаются из «МоегоСклада».</p>
+
+<!-- ЭКРАН КАТАЛОГА -->
+<style>
+.field{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:11px 12px;margin-top:10px}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:10px -16px 0;padding:0 16px 2px}
+.chips button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500}
+.chips button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grp{margin:18px 0 6px;display:flex;align-items:baseline;gap:8px;font-weight:700;font-size:13px;letter-spacing:.05em;text-transform:uppercase}
+.grp i{font-style:normal;font-weight:600;font-size:11px;letter-spacing:0;text-transform:none;color:var(--acc);border:1px solid var(--acc);border-radius:4px;padding:0 5px}
+.it{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:6px}
+.it h3{margin:0;font-size:15px;font-weight:600}
+.it .sub{color:var(--mute);font-size:13px}
+.out{color:var(--warn);font-size:12px;font-weight:600}
+.packs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.pk{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:13px}
+.pk.on{border-color:var(--acc)}
+.pk button{border:0;background:none;padding:7px 10px;min-height:36px}
+.pk .add{display:flex;gap:6px;align-items:baseline}
+.pk .add b{font-weight:600}
+.pk .add span{color:var(--mute)}
+.pk .st{font-weight:700;font-size:16px;padding:7px 11px}
+.pk .q{min-width:22px;text-align:center;font-weight:700;color:var(--acc)}
+.pk.zero .add b{color:var(--mute)}
+.own{margin:18px 0 0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.own h3{margin:0 0 2px;font-size:15px}
+.own p{margin:0;color:var(--mute);font-size:13px}
+.own .row{display:flex;gap:8px;margin-top:8px}
+.own .row input{margin:0}
+.own .row #own-q{width:72px;flex:none}
+.btn{border:1px solid var(--ink);background:var(--ink);color:var(--bg);border-radius:10px;padding:11px 14px;font-weight:600}
+.btn.ghost{background:none;color:var(--ink);border-color:var(--line)}
+.btn.red{background:var(--acc);border-color:var(--acc);color:#fff}
+.empty{color:var(--mute);padding:24px 0;text-align:center}
+.bar{position:sticky;bottom:0;margin:16px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line)}
+.bar .btn{width:100%;display:flex;justify-content:space-between;gap:12px}
+</style>
+<section id="v-cat">
+  <input class="field" id="client" type="text" placeholder="Клиент: имя или заведение" autocomplete="off">
+  <input class="field" id="q" type="search" placeholder="Поиск: бренд, линейка, вкус" autocomplete="off">
+  <div class="chips" role="group" aria-label="Фильтр">
+    <button type="button" data-f="all" aria-pressed="true">Все</button>
+    <button type="button" data-f="own" aria-pressed="false">Наши бренды</button>
+    <button type="button" data-f="other" aria-pressed="false">Не наши</button>
+    <button type="button" data-f="acc" aria-pressed="false">Аксессуары</button>
+    <button type="button" data-f="stock" aria-pressed="false">Только в наличии</button>
+  </div>
+  <div id="list"></div>
+  <div class="own">
+    <h3>Нет в каталоге?</h3>
+    <p>Впишите как просит клиент, позиция попадёт в заказ без цены.</p>
+    <div class="row">
+      <input class="field" id="own-n" type="text" placeholder="Например: MustHave Pinkman 125 г" autocomplete="off">
+      <input class="field" id="own-q" type="number" min="1" value="1" inputmode="numeric" aria-label="Количество">
+    </div>
+    <div class="row"><button type="button" class="btn ghost" id="own-add">Добавить в заказ</button></div>
+  </div>
+  <div class="bar"><button type="button" class="btn red" id="go-order"><span id="bar-l">Корзина пуста</span><span class="num" id="bar-r"></span></button></div>
+</section>
+
+<!-- ЭКРАН ЗАКАЗА -->
+<style>
+.back{border:0;background:none;padding:12px 0;font-weight:600;color:var(--mute)}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sheet header{background:var(--head);color:#fff;padding:14px;border-bottom:3px solid var(--acc)}
+.sheet header b{font:600 12px/1.2 var(--disp);letter-spacing:.06em}
+.sheet header div{margin-top:6px;font-size:17px;font-weight:600}
+.sheet header span{display:block;color:#aab0ba;font-size:13px;font-weight:400;margin-top:2px}
+.ln{display:grid;grid-template-columns:22px 1fr auto;gap:2px 8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.ln:nth-of-type(even){background:color-mix(in srgb,var(--bg) 55%,var(--card))}
+.ln .n{color:var(--mute);font-size:13px;padding-top:1px}
+.ln .t b{font-weight:600}
+.ln .t small{display:block;color:var(--mute);font-size:13px}
+.ln .s{text-align:right;font-weight:600}
+.ln .s small{display:block;color:var(--mute);font-weight:400;font-size:12px}
+.ln .c{grid-column:2/4;display:flex;gap:8px;align-items:center;margin-top:6px}
+.ln .c input{flex:1;min-width:0;border:0;border-bottom:1px dashed var(--line);background:none;padding:4px 0;font-size:13px}
+.ln .c button{border:0;background:none;color:var(--mute);font-size:13px;padding:4px 0}
+.tot{padding:12px 14px;display:flex;justify-content:space-between;gap:12px;font-weight:700;font-size:16px}
+.tot small{display:block;font-weight:400;font-size:13px;color:var(--mute)}
+.note{min-height:72px;resize:vertical}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 24px}
+.acts .btn{flex:1 1 150px}
+#msg{font-size:13px;color:var(--mute);margin:8px 0 0;min-height:18px}
+#raw{min-height:160px;font-size:13px}
+#pic-box{margin:0 0 28px}
+#pic-hint{font-size:13px;color:var(--mute);margin:0 0 8px}
+#pic{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+#pic-acts{margin-top:0}
+</style>
+<section id="v-ord" hidden>
+  <button type="button" class="back" id="go-cat">← К каталогу</button>
+  <div class="sheet">
+    <header><b>VEKTOR SIGMA</b><div id="o-client"></div><span id="o-meta"></span></header>
+    <div id="o-lines"></div>
+    <div class="tot"><div>Итого<small id="o-cnt"></small></div><div class="num" id="o-sum"></div></div>
+  </div>
+  <textarea class="field note" id="note" placeholder="Комментарий к заказу: доставка, оплата, сроки"></textarea>
+  <p id="msg" role="status"></p>
+  <div class="acts">
+    <button type="button" class="btn red" id="mkpic">Оформить картинкой</button>
+    <button type="button" class="btn ghost" id="copy">Скопировать текстом</button>
+    <button type="button" class="btn ghost" id="clear">Очистить заказ</button>
+  </div>
+  <textarea class="field" id="raw" hidden readonly aria-label="Текст заказа"></textarea>
+  <div id="pic-box" hidden>
+    <p id="pic-hint"></p>
+    <div class="acts" id="pic-acts">
+      <button type="button" class="btn" id="share">Переслать</button>
+      <button type="button" class="btn ghost" id="dl-png">Скачать картинку</button>
+      <button type="button" class="btn ghost" id="dl-xlsx">Скачать таблицу Excel</button>
+    </div>
+    <img id="pic" alt="Оформленный заказ">
+  </div>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script>
+try{if(window.Telegram&&Telegram.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();}}catch(e){}
+// [бренд, линейка, вкус, свой(1/0), вид: t табак / a аксессуар, фасовки: [граммы(0 = шт), РРЦ, опт, остаток]]
+// Вкусы и фасовки взяты из переписки по боту аналогов; цены и остатки условные.
+var D=[
+["Deus","","Rose Grapefruit",1,"t",[[30,1600,1300,14],[100,4600,3900,9],[250,10500,8900,4]]],
+["Deus","","Sour Berries",1,"t",[[30,1600,1300,11],[100,4600,3900,6],[250,10500,8900,0]]],
+["Deus","","Cooler",1,"t",[[30,1600,1300,8],[100,4600,3900,12]]],
+["Deus","","Cola",1,"t",[[100,4600,3900,5],[250,10500,8900,2]]],
+["Deus","","Marmelade",1,"t",[[100,4600,3900,7]]],
+["Spectrum","Classic","Orange Mango",1,"t",[[25,1200,950,20],[200,7400,6200,6]]],
+["Spectrum","Classic","Cookies & Milk",1,"t",[[25,1200,950,16],[200,7400,6200,3]]],
+["Spectrum","Medium","Honey Peach",1,"t",[[25,1250,1000,0],[200,7600,6400,5]]],
+["Original Virginia","Middle","Грейпфрут",1,"t",[[25,1100,900,18],[100,3900,3300,10]]],
+["Satyr","Aroma","North Berry",1,"t",[[25,1300,1050,9],[100,4400,3700,7],[200,8200,6900,2]]],
+["Kraken","Medium Seco","Сливочные вафли",1,"t",[[30,1700,1400,12],[100,4900,4100,8]]],
+["Kraken","Strong Ligero","Малина",1,"t",[[30,1700,1400,6],[100,4900,4100,0]]],
+["Хулиган","Поп","Либерти",1,"t",[[25,1150,950,15],[200,7200,6000,4]]],
+["Starline","","Оранжина",0,"t",[[250,0,0,0]]],
+["Starline","","Бельгийские вафли",0,"t",[[250,0,0,0]]],
+["Darkside","Sabotage","Yagodza",0,"t",[[250,0,0,0]]],
+["Darkside","Core","Cola",0,"t",[[250,0,0,0]]],
+["Аксессуары","","Щипцы Claws (Без покрытия)",0,"a",[[0,4500,3800,8]]]
+];
+var S={price:"r",f:"all",cart:{},notes:{},own:[],client:"",note:""};
+try{var sv=JSON.parse(localStorage.getItem("vs-order-v1")||"null");if(sv)for(var k in S)if(sv[k]!==undefined)S[k]=sv[k];}catch(e){}
+function save(){try{localStorage.setItem("vs-order-v1",JSON.stringify(S));}catch(e){}}
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function money(n){return n.toLocaleString("ru-RU")+" ֏";}
+function packName(g){return g?g+" г":"шт";}
+function priceOf(p){return S.price==="o"?p[2]:p[1];}
+function title(d){return d[4]==="a"?d[2]:d[0]+(d[1]?" "+d[1]:"")+" — "+d[2];}
+
+function lines(){ // всё, что в заказе, по порядку
+  var out=[];
+  D.forEach(function(d,i){d[5].forEach(function(p,j){var key=i+":"+j,q=S.cart[key];if(q>0){var pr=priceOf(p);out.push({key:key,name:title(d),brand:d[4]==="a"?"Аксессуары":d[0],short:d[4]==="a"?d[2]:(d[1]?d[1]+" — ":"")+d[2],pack:packName(p[0]),g:p[0],q:q,price:pr,sum:pr*q,out:p[3]<q&&d[3]===1});}});});
+  S.own.forEach(function(o,i){out.push({key:"own"+i,name:o.n,brand:"Вне каталога",short:o.n,pack:"",g:0,q:o.q,price:0,sum:0,custom:true});});
+  return out;
+}
+function totals(L){var t={pos:L.length,packs:0,sum:0,nop:0};L.forEach(function(l){t.packs+=l.q;t.sum+=l.sum;if(!l.price)t.nop++;});return t;}
+function plural(n,a,b,c){var m=n%100,k=n%10;return n+" "+(m>10&&m<20?c:k===1?a:k>1&&k<5?b:c);}
+
+function drawList(){
+  var q=$("q").value.trim().toLowerCase(),html="",last="";
+  D.forEach(function(d,i){
+    var inStock=d[5].some(function(p){return p[3]>0;});
+    if(S.f==="own"&&!d[3])return;
+    if(S.f==="other"&&(d[3]||d[4]==="a"))return;
+    if(S.f==="acc"&&d[4]!=="a")return;
+    if(S.f==="stock"&&!inStock)return;
+    if(q&&(d[0]+" "+d[1]+" "+d[2]).toLowerCase().indexOf(q)<0)return;
+    if(d[0]!==last){last=d[0];html+='<div class="grp">'+esc(d[0])+(d[3]?"<i>наш</i>":"")+"</div>";}
+    html+='<div class="it"><h3>'+esc(d[2])+'</h3><div class="sub">'+(d[1]?esc(d[1]):d[4]==="a"?"Аксессуар":"&nbsp;")+(inStock?"":' · <span class="out">нет в наличии</span>')+'</div><div class="packs">';
+    d[5].forEach(function(p,j){
+      var key=i+":"+j,n=S.cart[key]||0,pr=priceOf(p);
+      html+='<div class="pk'+(n?" on":"")+(p[3]?"":" zero")+'">'+
+        (n?'<button type="button" class="st" data-dec="'+key+'" aria-label="Убрать одну">−</button><span class="q num">'+n+"</span>":"")+
+        '<button type="button" class="add" data-inc="'+key+'"><b>'+(n?"":"+ ")+packName(p[0])+'</b><span class="num">'+(pr?money(pr):"без цены")+"</span></button></div>";
+    });
+    html+="</div></div>";
+  });
+  $("list").innerHTML=html||'<p class="empty">Ничего не нашлось. Впишите позицию ниже.</p>';
+}
+function drawBar(){
+  var t=totals(lines());
+  $("bar-l").textContent=t.pos?"Заказ: "+plural(t.pos,"позиция","позиции","позиций"):"Корзина пуста";
+  $("bar-r").textContent=t.pos?money(t.sum)+" →":"";
+}
+function drawOrder(){
+  var L=lines(),t=totals(L),html="";
+  $("o-client").textContent=S.client||"Клиент не указан";
+  $("o-meta").textContent=new Date().toLocaleDateString("ru-RU")+" · цены "+(S.price==="o"?"оптовые":"розничные (РРЦ)");
+  L.forEach(function(l,i){
+    html+='<div class="ln"><div class="n num">'+(i+1)+'</div><div class="t"><b>'+esc(l.name)+"</b><small>"+(l.pack?esc(l.pack)+" × ":"")+l.q+(l.pack?"":" шт")+(l.out?' · <span class="out">на складе меньше</span>':"")+'</small></div><div class="s num">'+(l.price?money(l.sum)+"<small>"+money(l.price)+"</small>":"<small>без цены</small>")+'</div><div class="c"><input type="text" id="c-'+l.key+'" data-note="'+l.key+'" placeholder="Комментарий к позиции" value="'+esc(S.notes[l.key]||"")+'"><button type="button" data-del="'+l.key+'">убрать</button></div></div>';
+  });
+  $("o-lines").innerHTML=html||'<p class="empty">В заказе пока ничего нет.</p>';
+  $("o-cnt").textContent=plural(t.pos,"позиция","позиции","позиций")+" · "+plural(t.packs,"упаковка","упаковки","упаковок")+(t.nop?" · без цены: "+t.nop:"");
+  $("o-sum").textContent=money(t.sum);
+  $("note").value=S.note;
+}
+function orderText(){
+  var L=lines(),t=totals(L),a=["Заказ · "+(S.client||"клиент не указан")+" · "+new Date().toLocaleDateString("ru-RU"),"Цены: "+(S.price==="o"?"оптовые":"РРЦ"),""];
+  L.forEach(function(l,i){
+    a.push((i+1)+". "+l.name+(l.pack?", "+l.pack:"")+" × "+l.q+(l.price?" — "+money(l.sum):" — без цены"));
+    if(S.notes[l.key])a.push("   "+S.notes[l.key]);
+  });
+  a.push("","Итого: "+plural(t.pos,"позиция","позиции","позиций")+", "+plural(t.packs,"упаковка","упаковки","упаковок")+", "+money(t.sum)+(t.nop?" (без "+t.nop+" поз. без цены)":""));
+  if(S.note)a.push("Комментарий: "+S.note);
+  return a.join("\n");
+}
+// ---------- Картинка заказа ----------
+var PIC=null,EMB=true;try{EMB=window.self!==window.top;}catch(e){}
+function today(){return new Date().toLocaleDateString("ru-RU");}
+function fname(){var d=new Date();return "zakaz-"+d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
+function wrap(x,text,maxW){var w=String(text).split(/\s+/),out=[],cur="";w.forEach(function(s){var t=cur?cur+" "+s:s;if(cur&&x.measureText(t).width>maxW){out.push(cur);cur=s;}else cur=t;});if(cur)out.push(cur);return out.length?out:[""];}
+function orderCanvas(){
+  var L=lines(),t=totals(L),W=1000,P=40,SC=2,INK="#16181c",MUTE="#666d78",RED="#cf1f2b",HEAD="#1b1e24";
+  var c=document.createElement("canvas"),x=c.getContext("2d"),B="'Golos Text',system-ui,-apple-system,'Segoe UI',sans-serif";
+  var NP=L.length>0&&t.nop===L.length;var nameX=P+44,nameW=450,qtyX=nameX+nameW+20,priceR=820,sumR=W-P,ops=[],y=136,last=null,n=0;
+  ops.push({k:"th",y:y});y+=40;
+  L.forEach(function(l){
+    if(l.brand!==last){last=l.brand;ops.push({k:"g",y:y,t:l.brand});y+=46;}
+    n++;x.font="600 17px "+B;var nl=wrap(x,l.short,nameW),notes=[];x.font="400 14px "+B;
+    if(S.notes[l.key])wrap(x,"↳ "+S.notes[l.key],sumR-nameX).forEach(function(s){notes.push([s,MUTE]);});
+    if(l.out)notes.push(["↳ на складе меньше, чем в заказе","#a85500"]);
+    var h=18+nl.length*23+notes.length*20;ops.push({k:"r",y:y,h:h,n:n,nl:nl,notes:notes,l:l});y+=h;
+  });
+  if(!L.length){ops.push({k:"e",y:y});y+=60;}
+  var fy=y;y+=96;x.font="400 15px "+B;
+  var cm=S.note?wrap(x,"Комментарий: "+S.note,W-2*P):[],cy=y;y+=cm.length*22+(cm.length?14:0);
+  var H=y+44;c.width=W*SC;c.height=H*SC;x.scale(SC,SC);
+  x.fillStyle="#fff";x.fillRect(0,0,W,H);x.fillStyle=HEAD;x.fillRect(0,0,W,130);x.fillStyle=RED;x.fillRect(0,130,W,6);
+  x.fillStyle="#fff";x.font="600 20px 'Unbounded',"+B;x.fillText("VEKTOR SIGMA",P,50);
+  x.font="400 15px "+B;x.fillStyle="#aab0ba";x.textAlign="right";x.fillText("Заказ от "+today(),sumR,50);x.textAlign="left";
+  x.fillStyle="#fff";x.font="600 28px "+B;x.fillText(wrap(x,S.client||"Клиент не указан",W-2*P)[0],P,92);
+  x.fillStyle="#aab0ba";x.font="400 15px "+B;x.fillText(NP?"Цены не указаны":"Цены "+(S.price==="o"?"оптовые":"розничные (РРЦ)"),P,116);
+  ops.forEach(function(o){
+    if(o.k==="th"){x.fillStyle="#f1f2f4";x.fillRect(0,o.y,W,40);x.fillStyle=MUTE;x.font="600 13px "+B;
+      x.fillText("№",P,o.y+25);x.fillText("ПОЗИЦИЯ",nameX,o.y+25);x.fillText("ФАСОВКА × ШТ",qtyX,o.y+25);
+      if(!NP){x.textAlign="right";x.fillText("ЦЕНА",priceR,o.y+25);x.fillText("СУММА",sumR,o.y+25);x.textAlign="left";}}
+    else if(o.k==="g"){x.fillStyle=RED;x.fillRect(P,o.y+19,4,18);x.fillStyle=INK;x.font="700 15px "+B;x.fillText(o.t.toUpperCase(),P+14,o.y+33);}
+    else if(o.k==="e"){x.fillStyle=MUTE;x.font="400 16px "+B;x.fillText("В заказе пока ничего нет",P,o.y+36);}
+    else{var l=o.l,b=o.y+28;
+      if(o.n%2===0){x.fillStyle="#f7f8f9";x.fillRect(0,o.y,W,o.h);}
+      x.fillStyle=MUTE;x.font="400 15px "+B;x.fillText(o.n,P,b);
+      x.fillStyle=INK;x.font="600 17px "+B;o.nl.forEach(function(s,i){x.fillText(s,nameX,b+i*23);});
+      x.font="400 17px "+B;x.fillText(l.pack?l.pack+" × "+l.q:l.q+" шт",qtyX,b);
+      x.textAlign="right";
+      if(l.price){x.fillStyle=MUTE;x.font="400 15px "+B;x.fillText(money(l.price),priceR,b);x.fillStyle=INK;x.font="600 17px "+B;x.fillText(money(l.sum),sumR,b);}
+      else if(!NP){x.fillStyle=MUTE;x.font="400 15px "+B;x.fillText("без цены",sumR,b);}
+      x.textAlign="left";x.font="400 14px "+B;
+      o.notes.forEach(function(nt,j){x.fillStyle=nt[1];x.fillText(nt[0],nameX,b+(o.nl.length-1)*23+22+j*20);});}
+  });
+  x.fillStyle=INK;x.fillRect(P,fy+12,W-2*P,2);
+  x.font="700 20px "+B;x.fillText("ИТОГО",P,fy+50);
+  x.fillStyle=MUTE;x.font="400 15px "+B;x.fillText(plural(t.pos,"позиция","позиции","позиций")+" · "+plural(t.packs,"упаковка","упаковки","упаковок")+(NP?" · цены не указаны":t.nop?" · без цены: "+t.nop:""),P,fy+76);
+  x.fillStyle=INK;x.font="700 28px "+B;x.textAlign="right";x.fillText(NP?plural(t.packs,"упаковка","упаковки","упаковок"):money(t.sum),sumR,fy+58);x.textAlign="left";
+  x.font="400 15px "+B;cm.forEach(function(s,i){x.fillText(s,P,cy+16+i*22);});
+  x.fillStyle=MUTE;x.font="400 12px "+B;x.fillText("Сформировано в приложении заказа Vektor Sigma · "+new Date().toLocaleString("ru-RU",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}),P,H-18);
+  return c;
+}
+function makePic(){
+  var ready=Promise.resolve();
+  try{ready=Promise.all(["600 20px Unbounded","400 15px 'Golos Text'","600 17px 'Golos Text'","700 20px 'Golos Text'"].map(function(f){return document.fonts.load(f);}));}catch(e){}
+  var go=function(){orderCanvas().toBlob(function(b){
+    if(!b){$("msg").textContent="Не получилось собрать картинку. Скопируйте заказ текстом.";return;}
+    PIC=b;$("pic").src=URL.createObjectURL(b);$("pic-box").hidden=false;
+    var canShare=false;try{canShare=!EMB&&navigator.canShare&&navigator.canShare({files:[new File([b],"a.png",{type:"image/png"})]});}catch(e){}
+    $("pic-acts").hidden=EMB;$("share").hidden=!canShare;$("dl-xlsx").hidden=typeof XLSX==="undefined";
+    $("pic-hint").textContent=EMB?"Зажмите картинку, чтобы сохранить или переслать в чат.":"Картинка готова: перешлите в чат или скачайте.";
+    $("msg").textContent="";$("pic-box").scrollIntoView({behavior:"smooth",block:"start"});
+  },"image/png");};
+  ready.then(go,go);
+}
+function saveBlob(b,name){var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();a.remove();}
+function makeXlsx(){
+  var L=lines(),t=totals(L),rows=[["Заказ Vektor Sigma"],["Клиент",S.client||"не указан"],["Дата",today()],["Цены",S.price==="o"?"оптовые":"РРЦ"],[],["№","Бренд","Позиция","Фасовка","Кол-во","Цена, ֏","Сумма, ֏","Комментарий"]];
+  L.forEach(function(l,i){rows.push([i+1,l.brand,l.short,l.pack||"шт",l.q,l.price||"",l.price?l.sum:"",S.notes[l.key]||""]);});
+  rows.push([],["","","ИТОГО","",t.packs,"",t.sum,S.note||""]);
+  var ws=XLSX.utils.aoa_to_sheet(rows);ws["!cols"]=[{wch:8},{wch:20},{wch:38},{wch:10},{wch:8},{wch:11},{wch:12},{wch:40}];
+  var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Заказ");XLSX.writeFile(wb,fname()+".xlsx");
+}
+
+function show(order){$("v-cat").hidden=order;$("v-ord").hidden=!order;if(order)drawOrder();else{drawList();drawBar();}window.scrollTo(0,0);}
+function setPrice(){$("p-r").setAttribute("aria-pressed",S.price==="r");$("p-o").setAttribute("aria-pressed",S.price==="o");}
+function refresh(){save();$("pic-box").hidden=true;if($("v-ord").hidden){drawList();drawBar();}else drawOrder();}
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;var d=b.dataset;
+  if(d.inc){S.cart[d.inc]=(S.cart[d.inc]||0)+1;refresh();}
+  else if(d.dec){S.cart[d.dec]=Math.max(0,(S.cart[d.dec]||0)-1);if(!S.cart[d.dec])delete S.cart[d.dec];refresh();}
+  else if(d.del){if(d.del.indexOf("own")===0){var n=+d.del.slice(3),nn={};S.own.splice(n,1);Object.keys(S.notes).forEach(function(k){if(k.indexOf("own")!==0)nn[k]=S.notes[k];else{var x=+k.slice(3);if(x<n)nn[k]=S.notes[k];else if(x>n)nn["own"+(x-1)]=S.notes[k];}});S.notes=nn;}else{delete S.cart[d.del];delete S.notes[d.del];}refresh();}
+  else if(d.price){S.price=d.price;setPrice();refresh();}
+  else if(d.f){S.f=d.f;document.querySelectorAll("[data-f]").forEach(function(x){x.setAttribute("aria-pressed",x===b);});drawList();save();}
+  else if(b.id==="own-add"){var nm=$("own-n").value.trim();if(!nm){$("own-n").focus();return;}S.own.push({n:nm,q:Math.max(1,parseInt($("own-q").value,10)||1)});$("own-n").value="";$("own-q").value=1;refresh();}
+  else if(b.id==="go-order")show(true);
+  else if(b.id==="go-cat")show(false);
+  else if(b.id==="clear"){S.cart={};S.notes={};S.own=[];S.note="";$("msg").textContent="Заказ очищен.";$("raw").hidden=true;refresh();}
+  else if(b.id==="mkpic")makePic();
+  else if(b.id==="dl-png"){if(PIC)saveBlob(PIC,fname()+".png");}
+  else if(b.id==="dl-xlsx"){try{makeXlsx();}catch(err){$("msg").textContent="Таблица не собралась. Скачайте картинку или скопируйте текст.";}}
+  else if(b.id==="share"){if(PIC)try{navigator.share({files:[new File([PIC],fname()+".png",{type:"image/png"})]}).catch(function(){});}catch(err){}}
+  else if(b.id==="copy"){
+    var txt=orderText(),fail=function(){$("raw").hidden=false;$("raw").value=txt;$("raw").focus();$("raw").select();$("msg").textContent="Не получилось скопировать само. Текст ниже: выделите и скопируйте.";};
+    try{navigator.clipboard.writeText(txt).then(function(){$("msg").textContent="Скопировано. Вставьте в чат заказов.";},fail);}catch(err){fail();}
+  }
+});
+document.addEventListener("input",function(e){
+  var el=e.target;
+  if(el.id==="q")drawList();
+  else if(el.id==="client"){S.client=el.value;save();}
+  else if(el.id==="note"){S.note=el.value;save();$("pic-box").hidden=true;}
+  else if(el.dataset.note){S.notes[el.dataset.note]=el.value;save();$("pic-box").hidden=true;}
+});
+$("client").value=S.client;setPrice();
+document.querySelectorAll("[data-f]").forEach(function(x){x.setAttribute("aria-pressed",x.dataset.f===S.f);});
+if(!Object.keys(S.cart).length&&!S.own.length){S.cart={"0:2":2,"5:1":1,"9:1":2};S.own=[{n:"MustHave Pinkman 125 г",q:2}];S.notes={"own0":"пример: спросить про аналог"};if(!S.client)$("client").placeholder="Клиент: имя или заведение";}
+drawList();drawBar();
+</script>
+</body>
+</html>
